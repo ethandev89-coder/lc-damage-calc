@@ -153,6 +153,22 @@ select{appearance:none;-webkit-appearance:none;width:100%;font:inherit;font-size
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .lede,.hint,.field-hint,.row-v,.sec-note{word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty}
 @media (min-width:760px){.toggles{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}.toggles>.row:nth-child(2){border-top:0;padding-top:2px}}
+.share-bar{display:flex;justify-content:center;padding-top:6px}
+.share-btn{appearance:none;border:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:320px;height:48px;padding:0 22px;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer;transition:opacity .15s}
+.share-btn:hover{opacity:.88}
+.share-btn:disabled{opacity:.6;cursor:progress}
+.share-btn svg{width:19px;height:19px;flex:none}
+.sh-dlg{border:0;padding:0;margin:auto;width:min(520px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);background:var(--surface);color:var(--fg);border-radius:var(--r-lg);box-shadow:0 24px 64px rgba(0,0,0,.28);overflow:hidden}
+.sh-dlg[open]{display:flex;flex-direction:column}
+.sh-dlg::backdrop{background:rgba(0,0,0,.45)}
+.sh-in{display:flex;flex-direction:column;gap:14px;padding:16px;min-height:0}
+.sh-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sh-title{font-size:17px;font-weight:600;margin:0}
+.sh-pic{flex:1;min-height:0;overflow:auto;border-radius:var(--r-md);background:var(--inset)}
+.sh-pic img{display:block;width:100%;height:auto}
+.sh-acts{display:flex;gap:10px}
+.sh-btn{appearance:none;border:0;flex:1;height:46px;border-radius:var(--r-md);background:var(--inset);color:var(--accent);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.sh-btn.pri{background:var(--accent);color:#fff}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <style>html{background:var(--bg);-webkit-text-size-adjust:100%}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -313,9 +329,22 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
       </div>
     </div>
     <div class="weapons" id="weapons"></div>
+    <div class="share-bar"><button type="button" class="share-btn" id="share-btn"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.5v-10M6.3 6.1 10 2.5l3.7 3.6M6.5 9H5.2c-.9 0-1.7.8-1.7 1.7v5.6c0 .9.8 1.7 1.7 1.7h9.6c.9 0 1.7-.8 1.7-1.7v-5.6c0-.9-.8-1.7-1.7-1.7h-1.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>分享圖片</button></div>
   </section>
 
 </div>
+
+<dialog class="sh-dlg" id="sh-dlg" aria-labelledby="sh-title">
+  <div class="sh-in">
+    <div class="sh-head"><h2 class="sh-title" id="sh-title">分享圖片</h2><button type="button" class="rm" id="sh-close" aria-label="關閉">×</button></div>
+    <div class="sh-pic"><img id="sh-img" alt="武器每秒傷害排名圖"></div>
+    <div class="sh-acts">
+      <button type="button" class="sh-btn pri" id="sh-share" hidden>分享</button>
+      <button type="button" class="sh-btn pri" id="sh-copy" hidden>複製圖片</button>
+      <button type="button" class="sh-btn" id="sh-save">下載圖片</button>
+    </div>
+  </div>
+</dialog>
 
 <script>
 /* ---- data & pure calculation (no DOM) ---- */
@@ -765,6 +794,153 @@ document.addEventListener("change",e=>{
   else if(t.classList.contains("enc")){t.value=weaponList()[+t.dataset.w].e;}
 });
 renderWeapons();
+/* ---- 分享圖片（v58，12/3 選的 B 排行）：把目前的比較畫成一張 1080 寬的 PNG。
+   數字用 calc()／calcRanged()，跟上面卡片同一份；手機用系統分享，電腦複製或下載。 ---- */
+(function(){
+const FONT='"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
+const W=1080,PAD=56,NAME="武器傷害排名.png";
+const C={bg:"#f5f5f7",surface:"#ffffff",inset:"#eeeef1",fg:"#1d1d1f",fg2:"#6e6e73",fg3:"#8e8e93",accent:"#0071e3",
+  bar:"rgba(0,113,227,.32)",muted:"rgba(142,142,147,.38)",warn:"#a35a00",warnSoft:"rgba(255,159,10,.16)",line:"rgba(60,60,67,.16)"};
+const font=(wt,px)=>`${wt} ${px}px ${FONT}`;
+
+function shareData(){
+  const bow=state.mode==="ranged",pvp=state.size==="pvp";
+  const rows=bow?calcRanged(state):calc(state);
+  let best=-1;  // same rule as update(): only weapons this class can equip compete
+  rows.forEach((r,i)=>{if(r.ok&&(best<0||r.perMin>rows[best].perMin+1e-9))best=i;});
+  const sg=v=>(v>0?"+":"")+v;
+  const cls=bow?state.rcls:state.cls,p=bow?bowSpeedOf(state.rcls):speedsOf(state);
+  const who=[`${CLS[cls]} ${state.level} 級`,bow?`敏捷 ${state.dex}`:`力量 ${state.str}`];
+  if(bow)who.push(arrowById(state.arrow).n);
+  const doll=bow?rdollById(state.rdoll):(DOLLS.find(x=>x.id===state.doll)||DOLLS[0]);
+  if(doll.id!=="none")who.push(doll.n);
+  const oth=bow?state.rother:state.other,hadj=bow?state.rhadj:state.hadj,side=bow?"遠":"近";
+  if(oth)who.push(`${side}距離傷害 ${sg(oth)}`);
+  if(hadj)who.push(`${side}距離命中 ${sg(hadj)}`);
+  const tgt=[pvp?`打人 AC ${state.tac}`:state.size==="large"?"打大怪":"打小怪"];
+  if(pvp&&bow&&state.ter)tgt.push(`ER ${state.ter}`);
+  if(pvp&&state.tdr)tgt.push(`傷害減免 ${state.tdr}`);
+  if(!pvp&&state.undead)tgt.push("不死系");
+  const buffs=(bow?RBUFFS:BUFFS).filter(b=>state.buffs&&state.buffs[b.id]).map(b=>b.n);
+  const items=rows.map((r,i)=>({name:(r.w.noEnchant?"":`+${r.e} `)+r.w.n,dps:r.perSec,avg:r.avg,hr:r.hitRate,ok:r.ok,
+    best:rows.length>1&&i===best}));
+  return {mode:bow?"遠距離":"近距離",cls:CLS[cls],who:who.join("・"),tgt:tgt.join("・"),
+    speed:`${bow?"黑暗巡守":"黑暗騎士"}・${p.desc}`,buffs,pvp,items,unit:bow?"箭":"刀"};
+}
+
+function mk(h){const c=document.createElement("canvas");c.width=W;c.height=h;return c;}
+function crop(c,h){const o=mk(h);o.getContext("2d").drawImage(c,0,0);return o;}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function box(g,x,y,w,h,r,color){rr(g,x,y,w,h,r);g.fillStyle=color;g.fill();}
+function text(g,s,x,y,wt,px,color,align){g.font=font(wt,px);g.fillStyle=color;g.textAlign=align||"left";g.fillText(s,x,y);const w=g.measureText(s).width;g.textAlign="left";return w;}
+function wrap(g,s,maxW,wt,px){  // break only at ・、 and full-width spaces, so "AC -40" never splits
+  g.font=font(wt,px);
+  const segs=s.match(/[^・、　]+[・、　]?/g)||[s],out=[];let cur="";
+  for(const seg of segs){if(cur&&g.measureText(cur+seg).width>maxW){out.push(cur.replace(/[・、　]$/,""));cur="";}cur+=seg;}
+  if(cur)out.push(cur.replace(/[・、　]$/,""));
+  return out;
+}
+function pill(g,x,top,s,px,fg,bg){
+  g.font=font(600,px);const w=g.measureText(s).width+px*1.3,h=Math.round(px*1.75);
+  box(g,x,top,w,h,h/2,bg);g.fillStyle=fg;g.textBaseline="middle";g.fillText(s,x+px*0.65,top+h/2+1);g.textBaseline="alphabetic";
+  return w;
+}
+function header(g,d,top){
+  text(g,`天堂經典版・${d.mode}・每秒傷害排名`,PAD,top+26,600,24,C.fg2);
+  text(g,"武器傷害計算器",PAD,top+96,700,58,C.fg);
+  return top+118;
+}
+function settings(g,d,top){
+  const x=PAD+32,mw=W-2*PAD-64,lines=[];
+  wrap(g,d.who,mw,700,32).forEach(s=>lines.push([s,700,32,C.fg,48]));
+  wrap(g,`${d.tgt}　攻速 ${d.speed}`,mw,400,24).forEach(s=>lines.push([s,400,24,C.fg2,38]));
+  wrap(g,"狀態："+(d.buffs.length?d.buffs.join("、"):"無"),mw,400,24).forEach(s=>lines.push([s,400,24,C.fg2,38]));
+  const h=lines.reduce((s,l)=>s+l[4],0)+44;
+  box(g,PAD,top,W-2*PAD,h,28,C.surface);
+  let y=top+22;
+  lines.forEach(l=>{text(g,l[0],x,y+l[4]/2+l[2]*0.36,l[1],l[2],l[3]);y+=l[4];});
+  return top+h;
+}
+function footer(g,top){
+  const av=document.querySelector(".ch-av"),R=30;
+  g.save();g.beginPath();g.arc(PAD+R,top+R,R,0,Math.PI*2);g.closePath();g.clip();
+  if(av&&av.complete&&av.naturalWidth)g.drawImage(av,PAD,top,R*2,R*2);else{g.fillStyle=C.inset;g.fillRect(PAD,top,R*2,R*2);}
+  g.restore();
+  text(g,"Ethan",PAD+R*2+16,top+27,700,26,C.fg);
+  text(g,"YouTube・天堂經典版實測影片",PAD+R*2+16,top+56,400,21,C.fg2);
+  text(g,"武器傷害計算器",W-PAD,top+27,600,21,C.fg2,"right");
+  text(g,"ethandev89-coder.github.io/lc-damage-calc",W-PAD,top+56,400,21,C.fg3,"right");
+  return top+R*2;
+}
+function draw(d){
+  const c=mk(5000),g=c.getContext("2d");g.fillStyle=C.bg;g.fillRect(0,0,W,5000);
+  let y=header(g,d,PAD-10);
+  y=settings(g,d,y+26)+24;
+  const list=d.items.slice().sort((a,b)=>(b.ok-a.ok)||(b.dps-a.dps));  // usable first, then DPS
+  const max=Math.max(...list.map(it=>it.dps),1),rowH=128,inner=28,h=list.length*rowH+inner*2-1;
+  box(g,PAD,y,W-2*PAD,h,28,C.surface);
+  list.forEach((it,i)=>{
+    const t=y+inner+i*rowH,x0=PAD+32+64,x1=W-PAD-32;
+    if(i){g.fillStyle=C.line;g.fillRect(x0,t-1,x1-x0,1);}
+    const cx=PAD+32+24,cy=t+40;
+    g.beginPath();g.arc(cx,cy,24,0,Math.PI*2);g.fillStyle=it.best?C.accent:C.inset;g.fill();
+    g.textBaseline="middle";text(g,String(i+1),cx,cy+1,700,24,it.best?"#ffffff":C.fg2,"center");g.textBaseline="alphabetic";
+    const nw=text(g,it.name,x0,t+52,700,32,it.ok?C.fg:C.fg3);
+    if(!it.ok)pill(g,x0+nw+12,t+24,`${d.cls}不能用`,19,C.warn,C.warnSoft);
+    text(g,it.dps.toFixed(1),x1,t+54,700,46,it.best?C.accent:it.ok?C.fg:C.fg3,"right");
+    box(g,x0,t+72,x1-x0,14,7,C.inset);
+    box(g,x0,t+72,Math.max(14,(x1-x0)*it.dps/max),14,7,it.best?C.accent:it.ok?C.bar:C.muted);
+    text(g,`每${d.unit}平均 ${fmtHalf(it.avg)}`+(d.pvp?`・命中率 ${Math.round(it.hr*100)}%`:""),x0,t+116,400,21,C.fg2);
+  });
+  y=footer(g,y+h+40)+48;
+  return crop(c,y);
+}
+
+async function fontsReady(d){  // canvas does not wait for web fonts: load the glyphs it needs first (at most 3 s)
+  if(!document.fonts||!document.fonts.load)return;
+  const s="武器傷害計算器天堂經典版每秒排名不能用平均命中率狀態無攻速YouTube實測影片Ethan0123456789+-.%～：・、"+JSON.stringify(d);
+  const all=Promise.all([400,500,700].map(wt=>document.fonts.load(`${wt} 40px "Noto Sans TC"`,s).catch(()=>{})));
+  await Promise.race([all,new Promise(r=>setTimeout(r,3000))]);
+}
+
+const dlg=$("sh-dlg"),img=$("sh-img"),bShare=$("sh-share"),bCopy=$("sh-copy"),bSave=$("sh-save"),bOpen=$("share-btn");
+let blob=null,file=null,href="";
+async function openShare(){
+  if(bOpen.disabled)return;
+  bOpen.disabled=true;
+  try{
+    const d=shareData();
+    await fontsReady(d);
+    const av=document.querySelector(".ch-av");
+    if(av&&av.decode)await av.decode().catch(()=>{});
+    const b=await new Promise(r=>draw(d).toBlob(r,"image/png"));
+    if(!b)return;
+    blob=b;file=new File([b],NAME,{type:"image/png"});
+    if(href)URL.revokeObjectURL(href);
+    href=URL.createObjectURL(b);img.src=href;
+    let share=false;
+    try{share=matchMedia("(pointer:coarse)").matches&&!!navigator.canShare&&navigator.canShare({files:[file]});}catch(e){}
+    const copy=!share&&!!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
+    bShare.hidden=!share;bCopy.hidden=!copy;bCopy.textContent="複製圖片";
+    bSave.classList.toggle("pri",!share&&!copy);
+    if(dlg.showModal){if(!dlg.open)dlg.showModal();}else dlg.setAttribute("open","");
+  }finally{bOpen.disabled=false;}
+}
+function saveImg(){const a=document.createElement("a");a.href=href;a.download=NAME;document.body.appendChild(a);a.click();a.remove();}
+function closeDlg(){if(dlg.close)dlg.close();else dlg.removeAttribute("open");}
+bOpen.addEventListener("click",openShare);
+bShare.addEventListener("click",async()=>{
+  try{await navigator.share({files:[file]});}catch(e){if(e&&e.name!=="AbortError")saveImg();}
+});
+bCopy.addEventListener("click",async()=>{
+  try{await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);bCopy.textContent="已複製";}
+  catch(e){bCopy.textContent="無法複製";}
+  setTimeout(()=>{bCopy.textContent="複製圖片";},1800);
+});
+bSave.addEventListener("click",saveImg);
+$("sh-close").addEventListener("click",closeDlg);
+dlg.addEventListener("click",e=>{if(e.target===dlg)closeDlg();});  // tap outside the panel
+})();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8e897a96b0f94983babdace9604df841"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
