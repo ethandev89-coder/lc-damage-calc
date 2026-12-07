@@ -120,8 +120,8 @@ div.row{cursor:default}
 .row-sel select{width:auto;padding:8px 34px 8px 12px}
 .chip-on{background:var(--accent-soft);color:var(--accent)}
 .chip-warn{background:var(--warn-soft);color:var(--warn);font-weight:600}
-.seg-field{max-width:none;flex:none;grid-template-columns:repeat(4,minmax(0,1fr))}
-.field-cls{grid-column:1/-1}.field-cls .seg-field{max-width:440px}
+.seg-field{max-width:none;flex:none;grid-template-columns:repeat(5,minmax(0,1fr))}
+.field-cls{grid-column:1/-1}.field-cls .seg-field{max-width:460px}
 .seg-field button{padding:11px 6px;font-size:15px}
 #mode-seg{grid-template-columns:repeat(2,minmax(0,1fr));max-width:280px;margin-top:8px}
 .undead-note{font-size:13px;font-weight:400;color:var(--fg3)}
@@ -149,6 +149,17 @@ select{appearance:none;-webkit-appearance:none;width:100%;font:inherit;font-size
 .wcard.best .big .v{color:var(--accent)}
 .sub{font-size:13px;color:var(--fg2);font-variant-numeric:tabular-nums}
 .badge{font-size:12px;font-weight:600;color:var(--surface);background:var(--accent);padding:2px 9px;border-radius:999px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding-right:34px}
+.pcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.hand-k{font-size:13px;font-weight:600;color:var(--fg2);letter-spacing:.04em}
+.pcol .selwrap{flex:none}
+.pcol select{font-size:15px;padding:9px 30px 9px 10px}
+.pcol select:disabled{color:var(--fg3);cursor:default}
+.pcol .selwrap::after{right:12px}
+.pcol .enc-note:empty{display:none}
+.stepper.xs button{width:34px;height:34px;font-size:19px}.stepper.xs input{height:34px;font-size:15px}
+.rm-abs{position:absolute;top:14px;right:14px;width:28px;height:28px;font-size:16px}
+.nopair{font-size:12px;color:var(--fg3);padding:9px 2px}
 .add{appearance:none;border:1.5px dashed var(--line);background:transparent;border-radius:var(--r-lg);min-height:140px;color:var(--accent);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .lede,.hint,.field-hint,.row-v,.sec-note{word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty}
@@ -204,6 +215,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
             <button type="button" role="radio" data-cls="royal">王族</button>
             <button type="button" role="radio" data-cls="elf">妖精</button>
             <button type="button" role="radio" data-cls="mage">法師</button>
+            <button type="button" role="radio" data-cls="thief">盜賊</button>
           </div>
         </div>
         <div class="field">
@@ -349,12 +361,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <script>
 /* ---- data & pure calculation (no DOM) ---- */
 const WEAPONS=[
-  {n:"細劍",t:"單手劍",s:11,l:6,u:1,only:["騎士","妖精"]},
+  {n:"細劍",t:"單手劍",s:11,l:6,u:1,only:["騎士","妖精","盜賊"]},
   {n:"水晶短劍",t:"匕首",s:10,l:4,dmg:1,u:1},
   {n:"瑟魯基之劍",t:"單手劍",s:16,l:10,hit:5,only:["騎士"]},
-  {n:"古老的劍",t:"單手劍",s:40,l:25,hit:9,noEnchant:true,only:["王族","騎士","妖精"]},
+  {n:"古老的劍",t:"單手劍",s:40,l:25,hit:9,noEnchant:true,only:["王族","騎士","妖精","盜賊"]},
   {n:"精靈匕首",t:"匕首",s:4,l:3,hit:2,u:1},
-  {n:"武士刀",t:"單手劍",s:10,l:12,hit:1,only:["王族","騎士","妖精"]},
+  {n:"武士刀",t:"單手劍",s:10,l:12,hit:1,only:["王族","騎士","妖精","盜賊"]},
   {n:"長劍",t:"單手劍",s:8,l:12},
   {n:"闊劍",t:"單手劍",s:4,l:6},
   {n:"彎刀",t:"單手劍",s:8,l:8},
@@ -364,25 +376,29 @@ const WEAPONS=[
   {n:"短劍",t:"單手劍",s:6,l:8},
   {n:"紅騎士之劍",t:"單手劍",s:8,l:12,str:1},
   {n:"侵略者之劍",t:"單手劍",s:9,l:11},
-  {n:"大馬士革刀",t:"單手劍",s:10,l:11,only:["王族","騎士","妖精"]},
+  {n:"大馬士革刀",t:"單手劍",s:10,l:11,only:["王族","騎士","妖精","盜賊"]},
   {n:"鎖子甲破壞者",t:"單手劍",s:4,l:5,hit:10,u:1},
   {n:"銀長劍",t:"單手劍",s:8,l:12,u:1},
   {n:"銀劍",t:"單手劍",s:7,l:7,u:1},
-  {n:"被遺忘的劍",t:"單手劍",s:3,l:2,hit:5,noEnchant:true,only:["王族","騎士","妖精"]},
+  {n:"被遺忘的劍",t:"單手劍",s:3,l:2,hit:5,noEnchant:true,only:["王族","騎士","妖精","盜賊"]},
   {n:"黑燄之劍",t:"單手劍",s:16,l:10,u:1,only:["騎士"]},
   {n:"赤焰之劍",t:"單手劍",s:14,l:6,hit:4,u:1,only:["妖精"]},
   {n:"黃金權杖",t:"單手劍",s:14,l:14,hit:1,only:["王族"]},
-  {n:"海賊彎刀",t:"單手劍",s:11,l:6,hit:1,u:1,only:["騎士","妖精"]},
-  {n:"雷雨之劍",t:"單手劍",s:13,l:12,dmg:1,hit:1,proc:"電擊",only:["王族","騎士","妖精"]},
+  {n:"海賊彎刀",t:"單手劍",s:11,l:6,hit:1,u:1,only:["騎士","妖精","盜賊"]},
+  {n:"雷雨之劍",t:"單手劍",s:13,l:12,dmg:1,hit:1,proc:"電擊",only:["王族","騎士","妖精","盜賊"]},
   {n:"南瓜長劍",t:"單手劍",s:10,l:10,dmg:1,hit:1,proc:"南瓜封鎖"},  // 百科 15514; the 萬聖節 event copy ended 11/11
-  {n:"短刀",t:"單手劍",s:10,l:12,hit:1,only:["王族","騎士","妖精"]},
+  {n:"短刀",t:"單手劍",s:10,l:12,hit:1,only:["王族","騎士","妖精","盜賊"]},
   {n:"歐西斯匕首",t:"匕首",s:2,l:3,hit:2},
   {n:"匕首",t:"匕首",s:4,l:2,hit:2},
   {n:"骰子匕首",t:"匕首",s:3,l:3,hit:2},
   {n:"米索莉短劍",t:"匕首",s:6,l:5,extra:"SP+1、魔力回復量+3",u:1},
   {n:"鋼鐵短劍",t:"匕首",s:6,l:5},
+  {n:"影子短劍",t:"匕首",s:12,l:10,dmg:2,only:["盜賊"]},  // 百科 15478 (12/2 特里亞)
+  {n:"放浪者短劍",t:"匕首",s:9,l:6,dmg:1,u:1,only:["盜賊"]},  // 百科 15477, silver
+  {n:"翡翠短劍",t:"匕首",s:10,l:8,dmg:3,proc:"傑德普雷",only:["盜賊"]},  // 百科 15479
   {n:"奧里哈魯根短劍",t:"匕首",s:7,l:7,dmg:2,u:1,unreleased:true},  // 未開放: not in the 遊戲百科 yet (10/26)
   {n:"古老的巨劍",t:"雙手劍",s:25,l:40,hit:7,noEnchant:true,only:["王族","騎士"]},
+  {n:"特里亞農巨劍",t:"雙手劍",s:19,l:23,dmg:3,hit:3,only:["王族","騎士"]},  // 百科 15745 (12/2 特里亞)
   {n:"巨劍",t:"雙手劍",s:17,l:14,only:["王族","騎士"]},
   {n:"雙手劍",t:"雙手劍",s:14,l:16,only:["王族","騎士"]},
   {n:"被遺忘的巨劍",t:"雙手劍",s:2,l:3,hit:3,noEnchant:true,only:["王族","騎士"]},
@@ -408,6 +424,7 @@ function speedsOf(state){
   const base=PRESETS[state.preset]||PRESETS.dk;
   if(state.cls==="royal")return Object.assign({},base,{desc:"自我加速藥水＋惡魔之血"});  // 王族's 2nd haste; same x1.33 as 勇水
   if(state.cls==="mage"){const m=v=>Math.round(v*MAGE_HASTE*10)/10;return {desc:"自我加速藥水",sword:m(base.sword),dagger:m(base.dagger),twohand:m(base.twohand),est:true,mage:true};}
+  if(state.cls==="thief")return Object.assign({},base,{est:true});  // 盜賊: the knight numbers (勇敢藥水 is for 騎士 and 盜賊, 百科), not measured
   if(state.cls!=="elf")return base;
   const r=v=>Math.round(v*ELF_HASTE*10)/10;
   return {desc:"自我加速藥水＋精靈餅乾",sword:r(base.sword),dagger:r(base.dagger),twohand:r(base.twohand),est:true};
@@ -424,6 +441,9 @@ const BUFFS=[
   {id:"brave",n:"勇敢靈氣",v:3,hit:3,src:"王族魔法，命中 +3"},
   {id:"burn",n:"灼熱靈氣",v:1,hit:1,src:"王族魔法，命中 +1"},
   {id:"battle",n:"戰鬥強化卷軸",v:2,hit:2,src:"經典商城，命中 +2"},
+  {id:"hpride",n:"神聖傲慢的遺產",v:1,hit:3,src:"經典商城，命中 +3"},  // 官方 12/2 新商品說明; gone by 2027/1/20 at the latest
+  {id:"warmaden",n:"溫暖的亞丁氣息",v:0,hit:1,src:"近距離命中 +1・90 天使用券"},  // 官方 12/2: 12/9 to 2027/2/3
+  {id:"potato",n:"溫暖的烤番薯",v:0,hit:1,src:"近距離命中 +1・經典商城"},  // 官方 12/2: 1,200 s, item deleted 2027/2/3
   {id:"spike",n:"尖刺盔甲",v:0,hit:5,src:"近距離命中 +5・騎士技能，自己施放"}  // 百科 spell #88, 1,200 s
 ];
 const DOLLS=[
@@ -448,21 +468,23 @@ function baseHitOf(state,p){
   return hitValue(state.level,state.str)+buffHit+((DOLLS.find(d=>d.id===state.doll)||DOLLS[0]).hit||0)+(state.hadj||0);
 }
 function strBonus(str){return str<15?0:Math.floor((str-13)/2);}
-function levelBonus(level,isKnight){return isKnight?Math.floor(level/10):0;}
-const CLS={knight:"騎士",royal:"王族",elf:"妖精",mage:"法師"};
+function levelBonus(level,cls){return cls==="knight"||cls==="thief"?Math.floor(level/10):0;}  // 盜賊: 推測 (Lv25 +2 fitted the 12/2 test; user 「先加之後補測再調整」)
+// 雙匕首 (官方指南「盜賊魔法」): learned at Lv15; extra attack 15%, +1% per 5 levels, 23% from Lv55
+function extraRate(level){return level<15?0:Math.min(23,15+Math.floor((level-15)/5))/100;}
+const CLS={knight:"騎士",royal:"王族",elf:"妖精",mage:"法師",thief:"盜賊"};
 const BAIKE_CLS={mage:"魔法師"};  // the 遊戲百科 name where it differs
 function canUse(w,cls){return !w.only||w.only.includes(BAIKE_CLS[cls]||CLS[cls]||"騎士");}  // only = 百科 classNames when restricted
 function weaponByName(n){return WEAPONS.find(w=>w.n===n)||WEAPONS[0];}
+function offByName(n){return WEAPONS.find(w=>w.n===n&&w.t==="匕首")||null;}  // 雙匕首 off-hand: daggers only
 function calc(state){
   const p=speedsOf(state);
   const buff=BUFFS.reduce((s,b)=>s+(state.buffs&&state.buffs[b.id]?b.v:0),0);
   const maxRoll=BUFFS.some(b=>b.maxRoll&&state.buffs&&state.buffs[b.id]);  // 烈焰之魂
   const doll=(DOLLS.find(d=>d.id===state.doll)||DOLLS[0]).v;
-  const lv=levelBonus(state.level,state.cls==="knight");  // only knights get +1 per 10 levels
+  const lv=levelBonus(state.level,state.cls);  // knights get +1 per 10 levels (盜賊 too, 推測)
   const baseHit=baseHitOf(state,p),pvp=state.size==="pvp";  // 小怪／大怪: no PvE hit data, so the 95% cap as on the main page
-  return state.weapons.map(x=>{
-    const w=weaponByName(x.n);
-    const e=w.noEnchant?0:x.e;
+  const one=(w,xe)=>{  // one weapon (or one hand)
+    const e=w.noEnchant?0:xe;
     const eb=e>=11?5:e>=10?2:0;  // 7/22 update: +10 extra damage +2, +11 total +5
     const ws=state.str+(w.str||0),sb=strBonus(ws);  // panel STR leaves out weapon STR; each weapon adds its own (user, 11/2)
     const flat=e+eb+(w.dmg||0)+sb+lv+doll+buff+(state.other||0);
@@ -473,7 +495,16 @@ function calc(state){
     // Classic: each enchant level also adds +1 hit
     const sh=hitValue(state.level,ws)-hitValue(state.level,state.str),hit=(w.hit||0)+e+sh,hitRate=pvp?hitRateOf(baseHit+hit,state.tac):HIT_MAX;
     return {w,e,eb,sb,sh,flat,speed,ud,ok:canUse(w,state.cls),hit,hitRate,min:st.min,max:st.max,avg:st.avg,perMin:st.avg*speed*hitRate,perSec:st.avg*speed*hitRate/60};
-  });
+  };
+  if(state.cls==="thief"){  // main hand + 雙匕首 off-hand: every swing may add one off-hand hit (own hit roll), no extra time
+    const rate=extraRate(state.level);
+    return state.tweapons.map(x=>{
+      const m=one(weaponByName(x.n),x.e),ow=m.w.t==="匕首"&&rate>0?offByName(x.o):null,o=ow?one(ow,x.oe):null;
+      const per=m.hitRate*m.avg+(o?rate*o.hitRate*o.avg:0);
+      return Object.assign(m,{pair:true,o,rate:o?rate:0,ok:m.ok&&(!o||o.ok),perMin:per*m.speed,perSec:per*m.speed/60});
+    });
+  }
+  return state.weapons.map(x=>one(weaponByName(x.n),x.e));
 }
 // ---- 遠距離（弓）: from the 07_遠距離Beta page (Beta 2, 11/2) ----
 // 弓 and 箭: official 遊戲百科, category 弓 (checked 2026-11-02). dmg = 遠距離傷害, hit = 遠距離命中; only = 百科 classNames when restricted
@@ -481,9 +512,9 @@ const BOWS=[
   {n:"沙哈之弓",s:4,l:4,dmg:5,hit:2,note:"沒裝箭時用無形箭",only:["妖精"]},
   {n:"熾炎天使弓",s:3,l:3,dmg:4,hit:3,proc:"月光地裂術",only:["妖精"]},
   {n:"赤焰之弓",s:3,l:3,dmg:4,hit:2,proc:"火箭",only:["妖精"]},
-  {n:"南瓜長弓",s:3,l:3,dmg:3,hit:1,proc:"南瓜封鎖",only:["王族","妖精","魔法師"]},  // 百科 15515
+  {n:"南瓜長弓",s:3,l:3,dmg:3,hit:1,proc:"南瓜封鎖",only:["王族","妖精","魔法師","盜賊"]},  // 百科 15515
   {n:"尤米弓",s:3,l:3,dmg:3,only:["妖精"]},
-  {n:"十字弓",s:3,l:2,dmg:2,hit:3,only:["騎士","妖精"]},
+  {n:"十字弓",s:3,l:2,dmg:2,hit:3,only:["騎士","妖精","盜賊"]},
   {n:"古老的弩槍",s:3,l:3,dmg:2,hit:5,oneHand:true,only:["妖精"]},
   {n:"獵人之弓",s:2,l:2,dmg:1,hit:5},
   {n:"精靈弓",s:2,l:2,dmg:1},
@@ -516,7 +547,10 @@ const RBUFFS=[
   {id:"bless",n:"祝福魔法武器",v:2,dl:"追加傷害",src:"妖精、魔法師魔法",group:"wpn"},
   {id:"pseudo",n:"擬似魔法武器",v:2,dl:"追加傷害",src:"王族、妖精、魔法師魔法",group:"wpn"},
   {id:"holy",n:"神聖武器",v:1,dl:"追加傷害",src:"全職業魔法",group:"wpn"},
-  {id:"battle",n:"戰鬥強化卷軸",v:2,hit:2,src:"經典商城"}
+  {id:"battle",n:"戰鬥強化卷軸",v:2,hit:2,src:"經典商城"},
+  {id:"hpride",n:"神聖傲慢的遺產",v:1,hit:3,src:"經典商城"},
+  {id:"warmaden",n:"溫暖的亞丁氣息",v:0,hit:1,src:"90 天使用券"},
+  {id:"potato",n:"溫暖的烤番薯",v:0,hit:1,src:"經典商城"}
 ];
 const RDOLLS=[  // official 指南: the dolls that add 遠距離傷害 or 遠距離命中
   {id:"none",n:"不使用",v:0},
@@ -562,6 +596,7 @@ function calcRanged(state){
 /* ---- UI ---- */
 const KEY="lc-dmg-calc-v2";
 const DEFAULT={preset:"dk",cls:"knight",level:55,str:31,doll:"wolf",other:0,size:"pvp",undead:false,tac:-40,tdr:0,hadj:0,buffs:{},weapons:[{n:"細劍",e:9},{n:"水晶短劍",e:7},{n:"瑟魯基之劍",e:7},{n:"古老的劍",e:0}],
+  tweapons:[{n:"影子短劍",e:7,o:"水晶短劍",oe:7},{n:"水晶短劍",e:7,o:"水晶短劍",oe:7},{n:"影子短劍",e:7,o:"精靈匕首",oe:9},{n:"精靈匕首",e:9,o:"精靈匕首",oe:9}],  // 盜賊: main + off-hand ("" = 不拿)
   mode:"melee",rcls:"elf",dex:30,arrow:"arrow",rdoll:"wolf",rother:0,rhadj:0,ter:0,bows:[{n:"十字弓",e:7},{n:"赤焰之弓",e:7},{n:"熾炎天使弓",e:7},{n:"沙哈之弓",e:7}]};  // 遠距離 keeps its own class (default 妖精), cards, stat, arrow, doll and bonuses
 const clone=o=>JSON.parse(JSON.stringify(o));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -578,6 +613,8 @@ function load(){
     if(s&&Array.isArray(s.weapons)&&s.weapons.length){
       const d=Object.assign(clone(DEFAULT),s);
       d.weapons=d.weapons.slice(0,6).map(x=>({n:weaponByName(x.n).n,e:clamp(parseInt(x.e,10)||0,0,12)}));
+      d.tweapons=(Array.isArray(d.tweapons)&&d.tweapons.length?d.tweapons:clone(DEFAULT.tweapons)).slice(0,6)
+        .map(x=>{const o=x&&offByName(x.o);return {n:weaponByName(x&&x.n).n,e:clamp(parseInt(x&&x.e,10)||0,0,12),o:o?o.n:"",oe:clamp(parseInt(x&&x.oe,10)||0,0,12)};});
       if(!PRESETS[d.preset])d.preset="dk";
       if(!DOLLS.some(x=>x.id===d.doll))d.doll="none";
       if(!["pvp","small","large"].includes(d.size))d.size="small";
@@ -615,6 +652,10 @@ function bowOptionsHTML(sel){
   return BOWS.slice().sort((a,b)=>b.s-a.s||a.n.localeCompare(b.n,"zh-Hant"))
     .map(w=>`<option value="${esc(w.n)}"${w.n===sel?" selected":""}>${esc(w.n)}　${w.s}／${w.l}${w.event?"（活動）":""}${canUse(w,state.rcls)?"":`（${CLS[state.rcls]}不能用）`}</option>`).join("");
 }
+function offOptionsHTML(sel){  // 雙匕首 off-hand: 不拿 or any dagger
+  return `<option value=""${sel?"":" selected"}>不拿</option>`+WEAPONS.filter(w=>w.t==="匕首").sort((a,b)=>b.s-a.s||a.n.localeCompare(b.n,"zh-Hant"))
+    .map(w=>`<option value="${esc(w.n)}"${w.n===sel?" selected":""}>${esc(w.n)}　${w.s}／${w.l}${w.unreleased?"（未開放）":""}${canUse(w,"thief")?"":"（盜賊不能用）"}</option>`).join("");
+}
 function cardHTML(x,i){
   const bow=state.mode==="ranged",a=arrowById(state.arrow),c=bow?state.rcls:state.cls;  // 遠距離: a bow card, and its dice add the arrow's
   const w=bow?bowByName(x.n):weaponByName(x.n);
@@ -637,6 +678,7 @@ function cardHTML(x,i){
     (w.u?`<span class="chip${state.undead&&state.size!=="pvp"?" chip-on":""}">對不死 +1～20</span>`:"")+
     `<span class="chip" id="w${i}-hit" hidden></span>`+
     `<span class="chip chip-on" id="w${i}-hr"></span>`;
+  if(!bow&&state.cls==="thief")return pairHTML(x,i,w,chips,dis);
   return `<article class="wcard" id="card-${i}">
     <div class="wtop">
       <div class="selwrap"><select id="w${i}-n" data-w="${i}" aria-label="第 ${i+1} 把${noun}">${bow?bowOptionsHTML(w.n):optionsHTML(w.n)}</select></div>
@@ -663,7 +705,31 @@ function cardHTML(x,i){
     </div>
   </article>`;
 }
-function weaponList(){return state.mode==="ranged"?state.bows:state.weapons;}  // each side keeps its own cards
+function pairHTML(x,i,w,chips,dis){  // 盜賊 card, layout B (12/7): main and off-hand side by side; chips are the main hand's
+  const ow=w.t==="匕首"?offByName(x.o):null,odis=ow&&ow.noEnchant?" disabled":"";
+  const step=(id,cls,key,v,d,lab)=>`<div class="stepper sm xs"><button type="button" data-step="-1" data-for="${id}" aria-label="${lab}減 1"${d}>−</button>`+
+    `<input class="${cls}" id="${id}" data-${key}="${i}" type="number" inputmode="numeric" min="0" max="12" value="${v}" aria-label="${lab}"${d}>`+
+    `<button type="button" data-step="1" data-for="${id}" aria-label="${lab}加 1"${d}>+</button></div>`;
+  return `<article class="wcard" id="card-${i}">
+    ${weaponList().length>1?`<button type="button" class="rm rm-abs" data-rm="${i}" aria-label="移除第 ${i+1} 組武器">×</button>`:""}
+    <div class="pair">
+      <div class="pcol"><span class="hand-k">主手</span><div class="selwrap"><select id="w${i}-n" data-w="${i}" aria-label="第 ${i+1} 組主手">${optionsHTML(w.n)}</select></div>${step(`w${i}-e`,"enc","w",w.noEnchant?0:x.e,dis,"主手強化")}<span class="enc-note" id="w${i}-eb"></span></div>
+      <div class="pcol"><span class="hand-k">副手</span><div class="selwrap"><select id="w${i}-o" data-o="${i}" aria-label="第 ${i+1} 組副手"${w.t==="匕首"?"":" disabled"}>${w.t==="匕首"?offOptionsHTML(ow?ow.n:""):`<option value="">不拿</option>`}</select></div>${ow?step(`w${i}-oe`,"enc-o","o",ow.noEnchant?0:x.oe,odis,"副手強化")+`<span class="enc-note" id="w${i}-oeb"></span>`:`<div class="nopair">沒有追加攻擊</div>`}</div>
+    </div>
+    <div class="chips">${ow&&ow.unreleased?`<span class="chip chip-warn">副手未開放</span>`:""}${chips}</div>
+    <div class="mini">
+      <div><div class="k">主手每刀</div><div class="v" id="r${i}-mr"></div></div>
+      <div><div class="k" id="r${i}-k2"></div><div class="v" id="r${i}-v2"></div></div>
+      <div><div class="k" id="r${i}-k3"></div><div class="v" id="r${i}-v3"></div></div>
+    </div>
+    <div class="big">
+      <div class="big-head"><span class="k">每秒傷害 DPS</span><span class="badge" id="r${i}-best" hidden>最高</span></div>
+      <div class="v" id="r${i}-ps"></div>
+      <div class="sub" id="r${i}-pm"></div>
+    </div>
+  </article>`;
+}
+function weaponList(){return state.mode==="ranged"?state.bows:state.cls==="thief"?state.tweapons:state.weapons;}  // each side keeps its own cards; 盜賊 too (main + off-hand)
 function renderWeapons(){
   const list=weaponList();
   $("weapons").innerHTML=list.map(cardHTML).join("")+
@@ -697,13 +763,13 @@ function update(){
     `${p.desc}：${p.mage?"單手劍、魔杖":"單手劍"}每分鐘&nbsp;<b>${p.sword}</b>&nbsp;刀、匕首&nbsp;<b>${p.dagger}</b>&nbsp;刀`+
     (p.est?"":`、雙手劍&nbsp;<b>${p.twohand}</b>&nbsp;刀`)+` <span class="tag ${p.est?"guess":"meas"}">${p.est?"推算":"實測"}</span>`;
   NUM_KEYS.forEach(k=>{const el=$("f-"+k);if(document.activeElement!==el)el.value=state[k];});
-  const sb=strBonus(state.str),lv=levelBonus(state.level,state.cls==="knight");
+  const sb=strBonus(state.str),lv=levelBonus(state.level,state.cls);
   const dollV=(DOLLS.find(d=>d.id===state.doll)||DOLLS[0]).v;
   const buffSum=BUFFS.reduce((s,b)=>s+(state.buffs[b.id]?b.v:0),0);
   $("f-doll").value=state.doll;$("f-rdoll").value=state.rdoll;$("f-arrow").value=state.arrow;
   $("derived").innerHTML=bow?rangedDerivedHTML(pvp):
     `<span class="chip">力量加成 <b>+${sb}</b></span>`+
-    `<span class="chip">${state.cls==="knight"?`等級加成 <b>+${lv}</b> <span class="tag">騎士每 10 級 +1</span>`:`等級加成 <b>+0</b> <span class="tag">只有騎士有</span>`}</span>`+
+    `<span class="chip">${state.cls==="knight"?`等級加成 <b>+${lv}</b> <span class="tag">騎士每 10 級 +1</span>`:state.cls==="thief"?`等級加成 <b>+${lv}</b> <span class="tag guess">盜賊每 10 級 +1・推測</span>`:`等級加成 <b>+0</b> <span class="tag">只有騎士、盜賊有</span>`}</span>`+
     `<span class="chip">魔法娃娃 <b>+${dollV}</b></span>`+
     `<span class="chip">其他傷害加成 <b>${state.other<0?"":"+"}${state.other}</b></span>`+
     `<span class="chip">狀態 <b>+${buffSum}</b></span>`+
@@ -717,9 +783,16 @@ function update(){
   rows.forEach((r,i)=>{if(r.ok&&(best<0||r.perMin>rows[best].perMin+1e-9))best=i;});
   rows.forEach((r,i)=>{
     $(`w${i}-eb`).textContent=r.eb?`含額外傷害 +${r.eb}`:"";
-    $(`r${i}-min`).textContent=fmtInt(r.min);
-    $(`r${i}-avg`).textContent=fmtHalf(r.avg);
-    $(`r${i}-max`).textContent=fmtInt(r.max);
+    if(r.pair){  // 盜賊: 主手每刀, then 追加攻擊每下 + 發動率 (每刀平均 when there is no off-hand)
+      const oeb=$(`w${i}-oeb`);if(oeb)oeb.textContent=r.o&&r.o.eb?`含額外傷害 +${r.o.eb}`:"";
+      $(`r${i}-mr`).textContent=`${fmtInt(r.min)}～${fmtInt(r.max)}`;
+      $(`r${i}-k2`).textContent=r.o?"追加攻擊每下":"每刀平均";$(`r${i}-v2`).textContent=r.o?`${fmtInt(r.o.min)}～${fmtInt(r.o.max)}`:fmtHalf(r.avg);
+      $(`r${i}-k3`).textContent=r.o?"發動率":"追加攻擊";$(`r${i}-v3`).textContent=r.o?`${Math.round(r.rate*100)}%`:"—";
+    }else{
+      $(`r${i}-min`).textContent=fmtInt(r.min);
+      $(`r${i}-avg`).textContent=fmtHalf(r.avg);
+      $(`r${i}-max`).textContent=fmtInt(r.max);
+    }
     $(`r${i}-ps`).textContent=r.perSec.toFixed(1);
     $(`r${i}-pm`).textContent=`每分鐘傷害 ${fmtInt(r.perMin)}・每分鐘 ${r.speed} ${unit}`;
     const base=r.w.hit||0,hc=$(`w${i}-hit`);
@@ -727,7 +800,8 @@ function update(){
     const sg=v=>(v>0?"+":"")+v,parts=[base?`${bow?"弓":"武器"} ${sg(base)}`:"",r.sh?`力量 ${sg(r.sh)}`:"",r.e?`強化 +${r.e}`:""].filter(Boolean);
     hc.innerHTML=r.hit?`命中 <b>${sg(r.hit)}</b>`+(r.e||r.sh?`（${parts.join("、")}）`:""):"";
     $(`w${i}-hr`).hidden=!pvp;
-    $(`w${i}-hr`).innerHTML=`預估命中率 <b>${Math.round(r.hitRate*100)}%</b>`;
+    const hm=Math.round(r.hitRate*100),ho=r.o?Math.round(r.o.hitRate*100):hm;  // 盜賊: both hands when they differ
+    $(`w${i}-hr`).innerHTML=ho===hm?`預估命中率 <b>${hm}%</b>`:`預估命中率 主手 <b>${hm}%</b>・副手 <b>${ho}%</b>`;
     const isBest=rows.length>1&&i===best;
     $(`r${i}-best`).hidden=!isBest;
     $(`card-${i}`).classList.toggle("best",isBest);
@@ -762,7 +836,7 @@ document.addEventListener("click",e=>{
   if(sz){state.size=sz.dataset.size;renderWeapons();return;}
   const rm=e.target.closest("[data-rm]");
   if(rm){weaponList().splice(+rm.dataset.rm,1);renderWeapons();return;}
-  if(e.target.closest("#add")){const ws=weaponList(),last=ws[ws.length-1];ws.push({n:last.n,e:last.e});renderWeapons();return;}
+  if(e.target.closest("#add")){const ws=weaponList(),last=ws[ws.length-1];ws.push(Object.assign({},last));renderWeapons();return;}
   const st=e.target.closest("[data-step]");
   if(st){
     const inp=$(st.dataset.for);
@@ -776,6 +850,7 @@ document.addEventListener("input",e=>{
   if(Number.isNaN(v))return;
   if(NUM_IDS.includes(t.id)){state[t.id.slice(2)]=clamp(v,Number(t.min),Number(t.max));update();}
   else if(t.classList.contains("enc")){weaponList()[+t.dataset.w].e=clamp(v,0,12);update();}
+  else if(t.classList.contains("enc-o")){state.tweapons[+t.dataset.o].oe=clamp(v,0,12);update();}
 });
 document.addEventListener("change",e=>{
   const t=e.target;
@@ -784,7 +859,8 @@ document.addEventListener("change",e=>{
     ws[i].n=t.value;
     if((state.mode==="ranged"?bowByName:weaponByName)(t.value).noEnchant)ws[i].e=0;
     renderWeapons();
-  }else if(t.id==="f-doll"){state.doll=t.value;update();}
+  }else if(t.matches("select[data-o]")){state.tweapons[+t.dataset.o].o=t.value;renderWeapons();}  // 盜賊 off-hand
+  else if(t.id==="f-doll"){state.doll=t.value;update();}
   else if(t.id==="f-rdoll"){state.rdoll=t.value;update();}
   else if(t.id==="f-arrow"){state.arrow=t.value;renderWeapons();}
   else if(t.id==="t-undead"){state.undead=t.checked;renderWeapons();}
@@ -792,6 +868,7 @@ document.addEventListener("change",e=>{
   else if(t.matches("input[data-buff]")){state.buffs[t.dataset.buff]=t.checked;update();}
   else if(NUM_IDS.includes(t.id)){t.value=state[t.id.slice(2)];}
   else if(t.classList.contains("enc")){t.value=weaponList()[+t.dataset.w].e;}
+  else if(t.classList.contains("enc-o")){t.value=state.tweapons[+t.dataset.o].oe;}
 });
 renderWeapons();
 /* ---- 分享圖片（v58，12/3 選的 B 排行）：把目前的比較畫成一張 1080 寬的 PNG。
@@ -822,8 +899,12 @@ function shareData(){
   if(pvp&&state.tdr)tgt.push(`傷害減免 ${state.tdr}`);
   if(!pvp&&state.undead)tgt.push("不死系");
   const buffs=(bow?RBUFFS:BUFFS).filter(b=>state.buffs&&state.buffs[b.id]).map(b=>b.n);
-  const items=rows.map((r,i)=>({name:(r.w.noEnchant?"":`+${r.e} `)+r.w.n,dps:r.perSec,avg:r.avg,hr:r.hitRate,ok:r.ok,
-    best:rows.length>1&&i===best}));
+  const nm=r=>(r.w.noEnchant?"":`+${r.e} `)+r.w.n,pc=v=>Math.round(v*100)+"%";
+  const items=rows.map((r,i)=>({name:nm(r)+(r.o?"／"+nm(r.o):""),dps:r.perSec,avg:r.avg,hr:r.hitRate,ok:r.ok,
+    best:rows.length>1&&i===best,
+    line:r.pair?`主手平均 ${fmtHalf(r.avg)}`+(r.o?`・追加攻擊平均 ${fmtHalf(r.o.avg)}（${pc(r.rate)}）`:"")+
+      (pvp?`・命中率 ${pc(r.hitRate)}`+(r.o&&pc(r.o.hitRate)!==pc(r.hitRate)?`／${pc(r.o.hitRate)}`:""):""):
+      `每${bow?"箭":"刀"}平均 ${fmtHalf(r.avg)}`+(pvp?`・命中率 ${pc(r.hitRate)}`:"")}));
   return {mode:bow?"遠距離":"近距離",cls:CLS[cls],who:who.join("・"),tgt:tgt.join("・"),
     speed:`${bow?"黑暗巡守":"黑暗騎士"}・${p.desc}`,buffs,pvp,items,unit:bow?"箭":"刀"};
 }
@@ -890,7 +971,7 @@ function draw(d){
     text(g,it.dps.toFixed(1),x1,t+54,700,46,it.best?C.accent:it.ok?C.fg:C.fg3,"right");
     box(g,x0,t+72,x1-x0,14,7,C.inset);
     box(g,x0,t+72,Math.max(14,(x1-x0)*it.dps/max),14,7,it.best?C.accent:it.ok?C.bar:C.muted);
-    text(g,`每${d.unit}平均 ${fmtHalf(it.avg)}`+(d.pvp?`・命中率 ${Math.round(it.hr*100)}%`:""),x0,t+116,400,21,C.fg2);
+    text(g,it.line,x0,t+116,400,21,C.fg2);
   });
   y=footer(g,y+h+40)+48;
   return crop(c,y);
